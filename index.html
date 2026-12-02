@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QR Code Generator</title>
+<title>QR Code Generator V3</title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 
 <style>
@@ -138,27 +138,40 @@ select.form-select, input.form-control { border-radius:12px; }
   <div id="appDownloadFields" class="mb-3" style="display:none;">
 
     <label class="form-label">
-      📱 Universal App Download URL:
+      🔗 Permanent Download URL (QR кодонд орох холбоос):
     </label>
-
     <input type="url"
       id="appDownloadInput"
       class="form-control"
       placeholder="https://dpx.mn/easybox/download"
       oninput="generateQR()">
 
+    <label class="form-label mt-3">🤖 Android Download URL:</label>
+    <input type="url"
+      id="androidDownloadInput"
+      class="form-control"
+      placeholder="https://example.com/easybox.apk">
+
+    <label class="form-label mt-3">🍎 iOS App Store URL:</label>
+    <input type="url"
+      id="iosDownloadInput"
+      class="form-control"
+      placeholder="https://apps.apple.com/app/...">
+
     <div class="alert alert-info mt-3 mb-2">
       <strong>ℹ️ Dynamic QR Code</strong>
       <p class="mb-0 mt-2 small">
-        Нэг QR кодоор Android болон iPhone хэрэглэгчдийг
-        автоматаар ялгана.
+        QR кодонд зөвхөн Permanent Download URL орно.
+        Сервер энэ холбоосоор орж ирсэн төхөөрөмжийг таньж,
+        Android эсвэл iOS холбоос руу шилжүүлнэ.
       </p>
     </div>
 
-    <div class="small text-muted">
-      <div>🤖 Android → APK / Google Play</div>
-      <div>🍎 iPhone → App Store</div>
-      <div>🔄 Download URL-ийг серверээс өөрчилж болно.</div>
+    <div class="alert alert-warning small mb-0">
+      <strong>Анхаар:</strong> Android болон iOS URL талбарууд нь тохиргооны
+      интерфэйс юм. Эдгээрийг бодитоор хадгалж, QR уншуулахад ашиглахын тулд
+      Admin Web-ийн backend API-тай холбох шаардлагатай.
+      Одоогийн HTML дангаараа серверийн холбоосыг өөрчлөхгүй.
     </div>
 
   </div>
@@ -324,6 +337,27 @@ function generateQR() {
   if (!data) {
     showError("Мэдээлэл оруулна уу!");
     return;
+  }
+
+  // Validate the Android and iOS destination URLs.
+  // These URLs are NOT encoded into the QR; only the permanent URL is.
+  if (type === "app-download") {
+    const androidUrl = document.getElementById("androidDownloadInput").value.trim();
+    const iosUrl = document.getElementById("iosDownloadInput").value.trim();
+
+    for (const destination of [androidUrl, iosUrl]) {
+      if (destination) {
+        try {
+          const parsed = new URL(destination);
+          if (!["http:", "https:"].includes(parsed.protocol)) {
+            throw new Error("Invalid protocol");
+          }
+        } catch (e) {
+          showError("Android болон iOS холбоосыг зөв URL хэлбэрээр оруулна уу!");
+          return;
+        }
+      }
+    }
   }
 
   // Validate URL types
