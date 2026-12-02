@@ -2,115 +2,524 @@
 <!DOCTYPE html>
 <html lang="mn">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>EasyBox App Download</title>
-  <meta name="robots" content="noindex">
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #f5f6fa;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-      margin: 0;
-      text-align: center;
-    }
-    .container {
-      background: white;
-      padding: 35px 25px;
-      border-radius: 18px;
-      max-width: 380px;
-      width: 85%;
-      box-shadow: 0 5px 25px rgba(0,0,0,.08);
-    }
-    .logo {
-      font-size: 45px;
-      margin-bottom: 15px;
-    }
-    h2 { color: #1769e0; }
-    p { color: #666; line-height: 1.6; }
-    .btn {
-      display: block;
-      padding: 14px;
-      margin-top: 15px;
-      border-radius: 10px;
-      text-decoration: none;
-      color: white;
-      background: #1769e0;
-      font-weight: bold;
-    }
-    .secondary { background: #222; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR Code Generator</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+body {
+  transition: background-color 0.3s, color 0.3s;
+}
+#qrcode canvas {
+  border-radius: 20px;
+  box-shadow: 0 0 15px rgba(0,0,0,0.1);
+}
+.dark-mode body,
+.dark-mode .bg-light {
+  background-color: #121212 !important;
+  color: #e0e0e0;
+}
+.dark-mode .card {
+  background-color: #1e1e1e !important;
+  color: white;
+}
+.dark-mode .form-control,
+.dark-mode .form-select {
+  background-color: #1f1f1f;
+  color: #fff;
+  border-color: #444;
+}
+.dark-mode .form-range {
+  filter: brightness(1.2);
+}
+.dark-mode .btn {
+  background-color: #3f51b5;
+  color: white;
+}
+.form-label { font-weight:600; }
+.card { border-radius:16px; }
+input[type="color"] { height:50px; }
+select.form-select, input.form-control { border-radius:12px; }
+.btn-success, .btn-primary { border-radius:12px; }
+.toggle-btn {
+  position:fixed;
+  top:20px;
+  right:20px;
+  z-index:1000;
+}
+@media (min-width:768px){
+  .layout-flex {
+    display:flex;
+    justify-content:space-between;
+    gap:30px;
+  }
+  .form-section { flex:1; }
+  .qr-section { flex:1; text-align:center; }
+}
+</style>
 </head>
-<body>
 
-<div class="container">
-  <div class="logo">📦</div>
-  <h2>EasyBox</h2>
-  <p id="message">Таны төхөөрөмжийг шалгаж байна...</p>
+<body class="bg-light">
 
-  <a id="androidBtn" class="btn" style="display:none">
-    Download Android APK
-  </a>
+<button class="btn btn-secondary toggle-btn shadow" onclick="toggleTheme()">
+🌙 / ☀️
+</button>
 
-  <a id="iosBtn" class="btn secondary" style="display:none">
-    Download on App Store
-  </a>
+<div class="container mt-5">
+<div class="card shadow-lg p-4">
+
+<h2 class="text-center text-primary mb-4">
+📌 QR Code Үүсгэгч
+</h2>
+
+<div class="layout-flex">
+
+<!-- FORM SECTION -->
+<div class="form-section">
+
+  <div class="mb-3">
+    <label class="form-label">📋 QR кодын төрөл:</label>
+
+    <select id="qrType" class="form-select"
+      onchange="toggleFields(); generateQR();">
+
+      <option value="website">🌐 Website</option>
+      <option value="pdf">📄 PDF</option>
+      <option value="wifi">📶 WiFi</option>
+      <option value="app-download">📱 Universal App Download (Android / iOS)</option>
+
+    </select>
+  </div>
+
+  <!-- WEBSITE -->
+  <div id="websiteFields" class="mb-3">
+    <label class="form-label">🌐 Website URL:</label>
+    <input type="text" id="websiteInput"
+      class="form-control"
+      placeholder="https://example.com"
+      oninput="generateQR()">
+  </div>
+
+  <!-- PDF -->
+  <div id="pdfFields" class="mb-3" style="display:none;">
+    <label class="form-label">📄 PDF URL:</label>
+    <input type="text" id="pdfInput"
+      class="form-control"
+      placeholder="https://example.com/file.pdf"
+      oninput="generateQR()">
+  </div>
+
+  <!-- WIFI -->
+  <div id="wifiFields" class="mb-3" style="display:none;">
+
+    <label class="form-label">🌐 Сүлжээний нэр (SSID):</label>
+    <input type="text" id="ssidInput"
+      class="form-control"
+      placeholder="Жишээ: MyWiFi"
+      oninput="generateQR()">
+
+    <label class="form-label mt-2">🔒 Хамгаалалтын төрөл:</label>
+    <select id="securityInput" class="form-select"
+      onchange="generateQR()">
+      <option value="WPA">WPA/WPA2</option>
+      <option value="WEP">WEP</option>
+      <option value="nopass">Нууц үггүй</option>
+    </select>
+
+    <label class="form-label mt-2">🔑 Нууц үг:</label>
+    <input type="text" id="passwordInput"
+      class="form-control"
+      placeholder="Нууц үг (хэрвээ байгаа бол)"
+      oninput="generateQR()">
+  </div>
+
+  <!-- UNIVERSAL APP DOWNLOAD -->
+  <div id="appDownloadFields" class="mb-3" style="display:none;">
+
+    <label class="form-label">
+      📱 Universal App Download URL:
+    </label>
+
+    <input type="url"
+      id="appDownloadInput"
+      class="form-control"
+      placeholder="https://dpx.mn/easybox/download"
+      oninput="generateQR()">
+
+    <div class="alert alert-info mt-3 mb-2">
+      <strong>ℹ️ Dynamic QR Code</strong>
+      <p class="mb-0 mt-2 small">
+        Нэг QR кодоор Android болон iPhone хэрэглэгчдийг
+        автоматаар ялгана.
+      </p>
+    </div>
+
+    <div class="small text-muted">
+      <div>🤖 Android → APK / Google Play</div>
+      <div>🍎 iPhone → App Store</div>
+      <div>🔄 Download URL-ийг серверээс өөрчилж болно.</div>
+    </div>
+
+  </div>
+
+  <!-- QR CUSTOMIZATION -->
+  <div class="row g-3">
+
+    <div class="col-md-4">
+      <label class="form-label">🎨 Dot өнгө:</label>
+      <input type="color" id="dotColorInput"
+        class="form-control form-control-color w-100"
+        value="#0d6efd"
+        onchange="updateColors()">
+    </div>
+
+    <div class="col-md-4">
+      <label class="form-label">🔲 Corner өнгө:</label>
+      <input type="color" id="cornerColorInput"
+        class="form-control form-control-color w-100"
+        value="#0d6efd"
+        onchange="updateColors()">
+    </div>
+
+    <div class="col-md-4">
+      <label class="form-label">🖌️ Background өнгө:</label>
+      <input type="color" id="bgColorInput"
+        class="form-control form-control-color w-100"
+        value="#ffffff"
+        onchange="generateQR()">
+    </div>
+
+    <div class="col-md-12 form-check mt-2">
+      <input type="checkbox"
+        class="form-check-input"
+        id="transparentBg"
+        onchange="generateQR()">
+      <label class="form-check-label">Transparent</label>
+    </div>
+
+    <div class="col-md-12">
+      <label class="form-label">📏 Хэмжээ (px):</label>
+      <input type="range"
+        id="sizeInput"
+        class="form-range"
+        min="150"
+        max="500"
+        value="300"
+        oninput="generateQR()">
+    </div>
+
+    <div class="col-md-12">
+      <label class="form-label">🖼 Лого (сонголтоор):</label>
+      <input type="file"
+        id="logoInput"
+        accept="image/*"
+        class="form-control"
+        onchange="generateQR()">
+
+      <button id="removeLogoBtn"
+        class="btn btn-outline-danger mt-2 w-100"
+        style="display:none;"
+        onclick="removeLogo()">
+        🗑️ Зураг устгах
+      </button>
+    </div>
+
+  </div>
+
+  <button onclick="generateQR()"
+    class="btn btn-success mt-4 w-100">
+    ✅ QR код үүсгэх
+  </button>
+
 </div>
 
+<!-- QR SECTION -->
+<div class="qr-section">
+
+  <div id="qrResult" style="display:none;">
+
+    <h5>✅ Таны QR код:</h5>
+
+    <div id="qrcode" class="mx-auto mb-3"></div>
+
+    <a id="downloadLink"
+      href="#"
+      download="qr_code.png"
+      class="btn btn-primary">
+      ⬇️ Татах
+    </a>
+
+  </div>
+
+  <p id="error"
+    class="text-danger mt-3"
+    style="display:none;">
+  </p>
+
+</div>
+
+</div>
+</div>
+</div>
+
+<script src="https://unpkg.com/qr-code-styling@1.5.0/lib/qr-code-styling.js"></script>
+
 <script>
-  // Replace with your actual download URLs
-  const ANDROID_APK_URL = "https://dpx.mn/uploads/easybox.apk";
+let qrCode;
+let qrObjectURL = null;
 
-  const IOS_APPSTORE_URL =
-    "https://apps.apple.com/app/YOUR-APP-ID";
+// SHOW / HIDE FIELDS
+function toggleFields() {
 
-  const ua = navigator.userAgent || "";
+  const type = document.getElementById("qrType").value;
 
-  // iPhone, iPad and iPod detection
-  const isIOS =
-    /iPhone|iPad|iPod/i.test(ua) ||
-    (navigator.platform === "MacIntel" &&
-     navigator.maxTouchPoints > 1);
+  document.getElementById("websiteFields").style.display =
+    type === "website" ? "block" : "none";
 
-  // Android detection
-  const isAndroid = /Android/i.test(ua);
+  document.getElementById("pdfFields").style.display =
+    type === "pdf" ? "block" : "none";
 
-  const androidBtn = document.getElementById("androidBtn");
-  const iosBtn = document.getElementById("iosBtn");
-  const message = document.getElementById("message");
+  document.getElementById("wifiFields").style.display =
+    type === "wifi" ? "block" : "none";
 
-  if (isAndroid) {
-    message.innerText = "Android төхөөрөмж илэрлээ. APK татаж байна...";
+  document.getElementById("appDownloadFields").style.display =
+    type === "app-download" ? "block" : "none";
+}
 
-    androidBtn.href = ANDROID_APK_URL;
-    androidBtn.style.display = "block";
 
-    // Automatically download APK
-    window.location.replace(ANDROID_APK_URL);
+// GENERATE QR CODE
+function generateQR() {
 
-  } else if (isIOS) {
-    message.innerText = "iPhone төхөөрөмж илэрлээ. App Store руу шилжиж байна...";
+  const type = document.getElementById("qrType").value;
 
-    iosBtn.href = IOS_APPSTORE_URL;
-    iosBtn.style.display = "block";
+  const error = document.getElementById("error");
+  const result = document.getElementById("qrResult");
+  const qrcodeDiv = document.getElementById("qrcode");
 
-    // Open App Store
-    window.location.replace(IOS_APPSTORE_URL);
+  let data = "";
+
+  if (type === "website") {
+
+    data = document.getElementById("websiteInput").value.trim();
+
+  } else if (type === "pdf") {
+
+    data = document.getElementById("pdfInput").value.trim();
+
+  } else if (type === "app-download") {
+
+    // Permanent Universal Download URL
+    data = document.getElementById("appDownloadInput").value.trim();
+
+  } else if (type === "wifi") {
+
+    const ssid = document.getElementById("ssidInput").value;
+    const security = document.getElementById("securityInput").value;
+    const password = document.getElementById("passwordInput").value;
+
+    data = `WIFI:S:${ssid};T:${security};P:${password};;`;
+  }
+
+  if (!data) {
+    showError("Мэдээлэл оруулна уу!");
+    return;
+  }
+
+  // Validate URL types
+  if (type !== "wifi") {
+    try {
+      const url = new URL(data);
+
+      if (!["http:", "https:"].includes(url.protocol)) {
+        throw new Error("Invalid protocol");
+      }
+
+    } catch (e) {
+      showError("Зөв URL оруулна уу! (https://...)");
+      return;
+    }
+  }
+
+  error.style.display = "none";
+  result.style.display = "none";
+  qrcodeDiv.innerHTML = "";
+
+  const imageFile = document.getElementById("logoInput").files[0];
+
+  const dotColor = document.getElementById("dotColorInput").value;
+  const cornerColor = document.getElementById("cornerColorInput").value;
+  const bgColor = document.getElementById("bgColorInput").value;
+
+  const transparent =
+    document.getElementById("transparentBg").checked;
+
+  const size = parseInt(
+    document.getElementById("sizeInput").value
+  );
+
+  const config = {
+
+    width: size,
+    height: size,
+    type: "canvas",
+    data: data,
+    margin: 10,
+
+    qrOptions: {
+      errorCorrectionLevel: "H"
+    },
+
+    dotsOptions: {
+      type: "rounded",
+      color: dotColor
+    },
+
+    backgroundOptions: {
+      color: transparent ? "transparent" : bgColor
+    },
+
+    cornersSquareOptions: {
+      type: "extra-rounded",
+      color: cornerColor
+    },
+
+    cornersDotOptions: {
+      type: "dot",
+      color: cornerColor
+    },
+
+    imageOptions: {
+      crossOrigin: "anonymous",
+      hideBackgroundDots: true,
+      imageSize: 0.4,
+      margin: 5
+    }
+  };
+
+
+  function buildQRFinal() {
+
+    qrCode = new QRCodeStyling(config);
+
+    qrcodeDiv.innerHTML = "";
+
+    qrCode.append(qrcodeDiv);
+
+    qrCode.getRawData("png").then(blob => {
+
+      // Revoke previous QR image URL
+      if (qrObjectURL) {
+        URL.revokeObjectURL(qrObjectURL);
+      }
+
+      qrObjectURL = URL.createObjectURL(blob);
+
+      document.getElementById("downloadLink").href =
+        qrObjectURL;
+
+      result.style.display = "block";
+
+    }).catch(() => {
+
+      showError("QR код үүсгэхэд алдаа гарлаа.");
+
+    });
+  }
+
+
+  if (imageFile) {
+
+    const reader = new FileReader();
+
+    reader.onload = e => {
+
+      config.image = e.target.result;
+
+      document.getElementById("removeLogoBtn").style.display =
+        "block";
+
+      buildQRFinal();
+    };
+
+    reader.onerror = () => {
+      showError("Лого зураг уншихад алдаа гарлаа.");
+    };
+
+    reader.readAsDataURL(imageFile);
 
   } else {
-    message.innerText =
-      "Таны төхөөрөмжийг автоматаар таних боломжгүй байна. Доорх холбоосоор татна уу.";
 
-    androidBtn.href = ANDROID_APK_URL;
-    iosBtn.href = IOS_APPSTORE_URL;
+    document.getElementById("removeLogoBtn").style.display =
+      "none";
 
-    androidBtn.style.display = "block";
-    iosBtn.style.display = "block";
+    buildQRFinal();
   }
-</script>
+}
 
+
+// UPDATE COLORS
+function updateColors() {
+
+  if (!qrCode) {
+    generateQR();
+    return;
+  }
+
+  qrCode.update({
+
+    dotsOptions: {
+      color: document.getElementById("dotColorInput").value
+    },
+
+    cornersSquareOptions: {
+      color: document.getElementById("cornerColorInput").value
+    },
+
+    cornersDotOptions: {
+      color: document.getElementById("cornerColorInput").value
+    }
+
+  });
+}
+
+
+// ERROR MESSAGE
+function showError(msg) {
+
+  const e = document.getElementById("error");
+
+  e.innerText = msg;
+  e.style.display = "block";
+
+  document.getElementById("qrResult").style.display = "none";
+}
+
+
+// DARK MODE
+function toggleTheme() {
+
+  document.body.classList.toggle("dark-mode");
+
+  document.documentElement.classList.toggle("dark-mode");
+}
+
+
+// REMOVE LOGO
+function removeLogo() {
+
+  document.getElementById("logoInput").value = "";
+
+  document.getElementById("removeLogoBtn").style.display =
+    "none";
+
+  generateQR();
+}
+
+
+// INITIALIZE
+toggleFields();
+
+</script>
 </body>
 </html>
